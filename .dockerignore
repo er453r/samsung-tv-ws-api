@@ -1,0 +1,16 @@
+.git
+.github
+.vscode
+.venv
+venv
+tests
+example
+assets
+scripts
+build
+dist
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+Dockerfile
+.dockerignore

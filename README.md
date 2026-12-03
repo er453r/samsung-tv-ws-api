@@ -104,6 +104,70 @@ samsungtv --help
 
 ---
 
+### Docker (no local install)
+
+If you only need the CLI occasionally and don't want to install Python packages
+on your machine, you can run it from a Docker container instead. The image
+contains the package with the `async`, `encrypted` and `cli` extras and uses
+`samsungtv` as its entrypoint, so any CLI arguments go straight after the image name.
+
+Build the image from a checkout of this repository:
+
+```bash
+git clone https://github.com/xchwarze/samsung-tv-ws-api.git
+cd samsung-tv-ws-api
+docker build -t samsungtv .
+```
+
+Run a one-shot command (the container is removed once it exits):
+
+```bash
+docker run --rm --network host samsungtv --help
+docker run --rm --network host samsungtv --host 192.168.1.50 device-info
+docker run --rm --network host samsungtv --host 192.168.1.50 power
+```
+
+`--network host` is recommended for every command: the TV only accepts
+connections from its own subnet, and `wol` sends a broadcast packet that does
+not leave Docker's default bridge network. (On Docker Desktop for macOS/Windows,
+host networking is limited, so `wol` may not work there.)
+
+#### Tokens and files
+
+The container's working directory is `/data`. Mount a host directory there to
+keep the auth token between runs or to pass files such as Art Mode images:
+
+```bash
+# Save the token so the TV only asks for permission once
+docker run --rm -it --network host \
+  --user "$(id -u):$(id -g)" -v "$PWD:/data" \
+  samsungtv --host 192.168.1.50 --token-file token.txt device-info
+
+# Upload ./image.jpg from the current directory
+docker run --rm -it --network host \
+  --user "$(id -u):$(id -g)" -v "$PWD:/data" \
+  samsungtv --host 192.168.1.50 --token-file token.txt art-upload image.jpg
+```
+
+Paths given to the CLI are paths inside the container, so relative paths
+resolve inside `/data` (your mounted directory). `--user "$(id -u):$(id -g)"`
+makes files written by the CLI (token, downloaded thumbnails, state files)
+belong to your host user.
+
+#### Shell alias
+
+To use the container as if the CLI were installed locally:
+
+```bash
+alias samsungtv='docker run --rm -it --network host --user "$(id -u):$(id -g)" -v "$PWD:/data" samsungtv'
+
+samsungtv --host 192.168.1.50 --token-file token.txt apps
+```
+
+To remove everything afterwards, run `docker rmi samsungtv`.
+
+---
+
 ## Usage
 
 This library can be used either programmatically or via the CLI, depending on the integration needs.
@@ -126,7 +190,8 @@ Reviewing these examples is the recommended starting point for manual integratio
 ### CLI usage
 
 For quick testing, automation, or scripting, the library provides a fully featured **command-line interface**.
-Requires installation with the `cli` extra.
+Requires installation with the `cli` extra, or use the
+[Docker image](#docker-no-local-install) to run it without installing anything.
 
 Once installed:
 
